@@ -16,15 +16,46 @@
      tab.setAttribute('aria-selected',String(on));tab.tabIndex=on?0:-1;
    }
    modal.querySelector('#auth-panel').setAttribute('aria-labelledby',signed?'account-title':mode+'-tab');
-   if(signed){
-     form.innerHTML='<h3></h3><p class="local-note">Вы вошли в демо-профиль на этом устройстве.</p><button type="button" class="black" data-exit>Выйти</button>';
-     form.querySelector('h3').textContent=accounts()[active].name;return;
-   }
+   if(signed){profile();return}
    const registration=mode==='register';
    const label=step===1?'Логин':registration?'Придумайте PIN':'Введите PIN';
    const fields=step===1?(registration?'<label>Имя<input name="name" required maxlength="50" autocomplete="off"></label>':'')+'<label>Логин<input name="user" required minlength="3" maxlength="36" autocapitalize="none" spellcheck="false" autocomplete="off"></label>':'<label>PIN из 6 цифр<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off"></label>'+(registration?'<label>Повторите PIN<input name="confirm" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off"></label>':'');
    form.innerHTML='<span class="auth-progress">Шаг '+step+' из 2</span><h3>'+(step===1&&registration?'Создать профиль':label)+'</h3>'+fields+'<p class="auth-error" role="alert"></p><button class="black" type="submit">'+(step===1?'Продолжить':registration?'Зарегистрироваться':'Войти')+'</button>'+(step===2?'<button type="button" class="auth-back" data-back>Назад</button>':'');
    if(step===1){form.elements.user.value=user;if(registration)form.elements.name.value=name}
+ }
+ function avatar(record,el){
+   if(record.photo){const image=new Image();image.src=record.photo;image.alt='Фото профиля';el.replaceChildren(image)}
+   else el.textContent=Array.from(record.name.trim())[0]?.toUpperCase()||'Р';
+ }
+ function profile(){
+   const record=accounts()[active];
+   const orders='<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 5V3h8v2M8 11h8M8 15h5"/>';
+   const heart='<path d="M20 5.7c-2.3-2.2-5.7-1.6-8 1.2-2.3-2.8-5.7-3.4-8-1.2C.8 9.1 4.2 14.3 12 20c7.8-5.7 11.2-10.9 8-14.3Z"/>';
+   const tile=(key,label,icon)=>'<button type="button" class="profile-tile" data-section="'+key+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+icon+'</svg><span>'+label+'</span></button>';
+   form.innerHTML='<div class="profile-id"><div class="avatar"></div><div><h3></h3><button class="edit-link" type="button" data-edit>Редактировать профиль</button></div></div><div class="profile-tiles">'+tile('orders','Мои заказы',orders)+tile('liked','Мне понравилось',heart)+'</div><h4>Мои рекомендации</h4><div class="recommend"></div><button type="button" class="exit-profile" data-exit>Выйти</button>';
+   avatar(record,form.querySelector('.avatar'));form.querySelector('h3').textContent=record.name;
+   for(const id of ['p14','p8','p2','p15']){
+     const item=byId(id),btn=document.createElement('button');
+     btn.type='button';btn.dataset.recommend=id;
+     btn.innerHTML='<img alt=""><span></span><strong></strong>';
+     btn.querySelector('img').src=photo(item);btn.querySelector('span').textContent=item.title;btn.querySelector('strong').textContent=price(item.price);
+     form.querySelector('.recommend').append(btn);
+   }
+ }
+ function editProfile(){
+   const record=accounts()[active];
+   form.innerHTML='<h3>Редактировать профиль</h3><label>Имя<input name="displayName" required maxlength="50"></label><label>Фото<input type="file" name="picture" accept="image/*"></label><p class="auth-error" role="alert"></p><button class="black" type="submit">Сохранить</button><button type="button" class="auth-back" data-profile>Отмена</button>';
+   form.elements.displayName.value=record.name;
+ }
+ async function readPhoto(file){
+   const src=URL.createObjectURL(file);
+   try{
+     const img=new Image();img.src=src;await img.decode();
+     const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+     const size=Math.min(img.width,img.height);
+     canvas.getContext('2d').drawImage(img,(img.width-size)/2,(img.height-size)/2,size,size,0,0,256,256);
+     return canvas.toDataURL('image/jpeg',.87);
+   }finally{URL.revokeObjectURL(src)}
  }
  async function digest(pin,salt){
    const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);
@@ -37,6 +68,17 @@
    const btn=e.target.closest('button');if(!btn)return;
    if(btn.hasAttribute('data-account')){active=signedIn();reset('login');modal.showModal();return}
    if(!modal.contains(btn))return;
+   if(btn.hasAttribute('data-edit')){editProfile();return}
+   if(btn.hasAttribute('data-profile')){version++;profile();return}
+   if(btn.dataset.section==='orders'){
+     form.innerHTML='<h3>Мои заказы</h3><p>У вас пока нет заказов.</p><button type="button" class="auth-back" data-profile>Назад в профиль</button>';return;
+   }
+   if(btn.dataset.section==='liked'){
+     modal.close();category='all';favoritesOnly=true;clearSearch();render();go('catalog');return;
+   }
+   if(btn.dataset.recommend){
+     modal.close();current=byId(btn.dataset.recommend);quantity=1;render();go('detail');return;
+   }
    if(btn.hasAttribute('data-account-close'))modal.close();
    if(btn.dataset.tab)reset(btn.dataset.tab);
    if(btn.hasAttribute('data-back')){version++;step=1;draw()}
@@ -50,6 +92,18 @@
    const generation=version;
    try{
      const db=accounts();
+     if(active && form.elements.displayName){
+       const displayName=form.elements.displayName.value.trim();
+       if(!displayName)throw Error('Введите имя.');
+       submit.disabled=true;
+       const file=form.elements.picture.files[0];
+       let image;
+       if(file){try{image=await readPhoto(file)}catch{throw Error('Выберите изображение в формате JPEG, PNG или WebP.')}}
+       if(version!==generation)return;
+       const latest=accounts();latest[active].name=displayName;
+       if(image)latest[active].photo=image;
+       localStorage.setItem(key,JSON.stringify(latest));profile();return;
+     }
      if(step===1){
        user=form.elements.user.value.trim().toLowerCase();
        if(!/^[а-яёa-z0-9_.-]{3,36}$/iu.test(user))throw Error('Введите от 3 до 36 букв, цифр, точек, дефисов или подчёркиваний.');
