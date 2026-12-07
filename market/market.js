@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s);
 const cats={all:'Все',laundry:'Стирка',dish:'Посуда',kitchen:'Кухня',clean:'Уборка',pro:'Бизнес'};
 const icons={heart:'<path d="M20 5c-3-3-6-1-8 1-2-2-5-4-8-1-4 4 1 9 8 15 7-6 12-11 8-15z"/>',bag:'<path d="M4 8h16l-1 13H5zM8 8V6a4 4 0 0 1 8 0v2"/>',home:'<path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/>',grid:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>'};
 const svg=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">'+icons[k]+'</svg>';
-const photo=p=>['p14','p7','p8','p2'].includes(p.id)?'assets/'+p.id+'-cut.webp':p.image;
+const photo=p=>'assets/hq-'+p.id+'.webp';
 const byId=id=>PRODUCTS.find(p=>p.id===id);
 const price=n=>n.toLocaleString('ru-RU')+' ₸';
 let category='all',query='',current=PRODUCTS[0],quantity=1,group='home',favoritesOnly=false;
