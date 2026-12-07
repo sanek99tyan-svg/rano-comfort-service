@@ -72,3 +72,10 @@ button:focus:not(:focus-visible){outline:0;box-shadow:none}
 .social-buttons svg{width:23px;height:23px}
 .provider-status{font-size:13px;color:#625a54}
 .provider-status:empty{display:none}
+.service-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.service-link{display:flex;flex-direction:column;overflow:hidden;border-radius:15px;color:#203c34;background:#d4e8dd;text-decoration:none}
+.service-link.training{color:#40354b;background:#e7def1}
+.service-link img{display:block;width:100%;height:clamp(80px,23cqw,125px);object-fit:cover;object-position:center 37%}
+.service-link.training img{object-position:center 40%}
+.service-link span{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:10px 12px;font-size:clamp(15px,4.2cqw,19px);font-weight:620}
+.service-link svg{width:16px;height:16px;flex:none}
